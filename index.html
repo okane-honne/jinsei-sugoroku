@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人生マネーすごろく</title>
+<meta name="description" content="22歳から65歳まで、サイコロとルーレットで人生を進めて最終資産を競うすごろくゲーム。">
+<meta property="og:title" content="人生マネーすごろく">
+<meta property="og:description" content="不倫、FX、連帯保証人…あなたの人生、65歳で資産はいくら残る？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://okane-honne.github.io/jinsei-sugoroku/">
+<meta property="og:image" content="https://okane-honne.github.io/jinsei-sugoroku/og.png">
+<meta name="twitter:image" content="https://okane-honne.github.io/jinsei-sugoroku/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a party board game, bright and playful
+   IDEA a printed paper sugoroku board, ages 22 to 65 as squares, all on one screen like a game console
+   PICTURE the board sized to fill whatever space is left, token on it
+   COLOUR sunflower yellow ground, plum-black ink, red losses, blue choices, pink life events
+   TYPE Zen Maru Gothic 900 for figures, 500 for text
+   LAYOUT one screen, no page scroll. Laptop: board left, status/dice/log right. Phone: status strip, board, dice bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1b1630);--ink:light-dark(#1d1a2b,#f6f1ff);--card:light-dark(#fffdf4,#2a2445);--line:light-dark(#1d1a2b,#8c83b5);--muted:light-dark(#5b5470,#b9b1d6);--red:#e63946;--blue:light-dark(#2a6fdb,#7aa7ff);--pink:light-dark(#e0457f,#ff8fb8);--gold:light-dark(#c98300,#ffd23f);--good:light-dark(#fff1b8,#4a3f17);--bad:light-dark(#ffd9dc,#4d1d26);--life:light-dark(#ffe0ee,#4a2040);--ch:light-dark(#dbe7ff,#1f2f5a);--sp:light-dark(#ece2ff,#33275a);--purple:light-dark(#7b4ce0,#c3a8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:10px max(3vw,14px) 4px;display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+h1{font-weight:900;font-size:clamp(22px,3.4vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0}
+header p{margin:0;color:var(--muted);font-size:14px}
+@media(max-width:600px){header p{display:none}}
+</style>
+<header><h1>人生マネーすごろく</h1><p>サイコロとルーレットで65歳まで。最終資産はいくら？</p></header>
+
+<style>
+main{display:grid;gap:10px;padding:6px max(3vw,14px) max(12px,env(safe-area-inset-bottom));min-height:0;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"board stats" "board ctrl" "board more";max-width:1400px;width:100%;margin:0 auto}
+.box{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:3px 4px 0 var(--line)}
+#stats{grid-area:stats}#ctrl{grid-area:ctrl}#more{grid-area:more;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}
+.wrap{grid-area:board;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:4px 5px 0 var(--line);padding:10px}
+#fit{min-height:0;display:grid;place-items:center}
+#board{display:grid;gap:5px}
+.sq{position:relative;border-radius:8px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.sq .a{font-size:max(10px,calc(var(--s)*.26));color:var(--muted)}
+.sq .g{font-weight:900;font-size:max(12px,calc(var(--s)*.38))}
+.sq.good{background:var(--good)}.sq.good .g{color:var(--gold)}
+.sq.bad{background:var(--bad)}.sq.bad .g{color:var(--red)}
+.sq.life{background:var(--life)}.sq.life .g{color:var(--pink)}
+.sq.choice{background:var(--ch)}.sq.choice .g{color:var(--blue)}
+.sq.spin{background:var(--sp)}.sq.spin .g{color:var(--purple)}
+body{transition:background .4s}
+body.debt{--bg:light-dark(#ff9e9e,#3a1420)}
+.sq.end{background:var(--ink)}.sq.end .a,.sq.end .g{color:var(--bg)}
+.sq.past{opacity:.4}
+.tok{position:absolute;right:-5px;bottom:-5px;width:calc(var(--s)*.5);height:calc(var(--s)*.5);border-radius:50%;background:var(--red);border:2px solid var(--line);box-shadow:1px 2px 0 var(--line);z-index:2;animation:hop .35s ease-out}
+@keyframes hop{0%{transform:translateY(-12px)}60%{transform:translateY(2px)}100%{transform:none}}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;font-size:13px;color:var(--muted)}
+.legend b{font-weight:900}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.age{font-weight:900;font-size:28px;line-height:1}
+.job{font-weight:700;color:var(--blue);font-size:15px}
+.total{font-weight:900;font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.total small{font-size:15px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin-top:4px}
+.mini i{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini b.pos{color:light-dark(#1f7a3a,#6fdc8c)}
+.mini div{display:grid;font-size:13px;color:var(--muted);line-height:1.25}
+.mini b{color:var(--ink);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.neg,.mini b.neg{color:var(--red)}
+.play{display:flex;align-items:center;gap:12px}
+.die{width:58px;height:58px;flex:none;border-radius:13px;background:#fff;border:3px solid var(--line);box-shadow:2px 3px 0 var(--line);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px}
+.die i{width:10px;height:10px;border-radius:50%;background:#1d1a2b;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.roll{animation:shake .5s}
+@keyframes shake{25%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}75%{transform:rotate(-6deg)}}
+.btn{flex:1;min-height:52px;border:3px solid var(--line);border-radius:14px;background:var(--red);color:#fff;font-weight:900;font-size:19px;box-shadow:2px 3px 0 var(--line)}
+.auto{flex:none;width:76px;min-height:52px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:900;font-size:14px;line-height:1.2;box-shadow:2px 3px 0 var(--line)}
+.auto[aria-pressed=true]{background:var(--blue);color:#fff}
+.btn:active{transform:translate(2px,3px);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sub{background:var(--card);color:var(--ink);font-size:16px;min-height:44px}
+.last{font-size:14px;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last b{color:var(--muted);margin-right:6px}
+.fig{position:relative;height:90px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.log{list-style:none;margin:0;padding:0;font-size:14px;overflow:auto;display:grid;gap:3px;align-content:start;min-height:0}
+.log li{display:flex;gap:8px}
+.log b{flex:none;width:3.2em;color:var(--muted);font-weight:700}
+.note{font-size:13px;color:var(--muted);margin:0}
+@media(max-width:760px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"stats" "board" "ctrl";gap:8px}
+ #more{display:none}
+ .wrap{padding:8px}
+ .age{font-size:22px}
+}
+</style>
+<main>
+  <section class="box" id="stats" aria-live="polite">
+    <div class="top"><span class="age" id="age">22歳</span><span class="job" id="job">職業未定</span><span class="total" id="total">0<small>万円</small></span></div>
+    <div class="mini" id="mini"></div>
+  </section>
+  <section class="wrap" aria-label="すごろく盤">
+    <div id="fit"><div id="board"></div></div>
+    <div class="legend"><span><b style="color:var(--gold)">＋</b> ラッキー</span><span><b style="color:var(--red)">−</b> ピンチ</span><span><b style="color:var(--pink)">♥</b> ライフ</span><span><b style="color:var(--purple)">◎</b> ルーレット</span><span><b style="color:var(--blue)">？</b> 人生の選択</span></div>
+  </section>
+  <section class="box" id="ctrl">
+    <p class="last" id="last">まずは職業ガチャを回そう</p>
+    <div class="play">
+      <div class="die" id="die" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="btn" id="roll">職業ガチャを回す</button>
+      <button class="auto" id="auto" aria-pressed="false">おまかせ</button>
+    </div>
+  </section>
+  <section class="box" id="more">
+    <div class="fig"><svg id="chart" aria-label="総資産の推移"></svg></div>
+    <ul class="log" id="log"></ul>
+  </section>
+</main>
+<style>
+.modal{position:fixed;inset:0;background:#1d1a2b99;display:none;place-items:center;padding:16px;z-index:10}
+.modal.open{display:grid}
+.card{width:min(440px,100%);background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:6px 7px 0 var(--line);padding:22px 20px;display:grid;gap:12px;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.card .tag{justify-self:start;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;border:2px solid var(--line)}
+.card h3{margin:0;font-size:28px;line-height:1.1;font-weight:900}
+.card p{margin:0}
+.card .d{font-weight:900;font-size:22px}
+.opts{display:grid;gap:10px}
+.rank{font-size:84px;font-weight:900;line-height:1;color:var(--red)}
+.card{max-height:calc(100% - 8px);overflow:auto}
+.wheel-wrap{position:relative;width:170px;height:170px;margin:2px auto 0}
+.wheel{position:relative;width:100%;height:100%;border-radius:50%;border:3px solid var(--line);box-shadow:3px 4px 0 var(--line);transition:transform 2.6s cubic-bezier(.12,.75,.2,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:24px;height:20px;margin:-10px 0 0 -12px;text-align:center;font-weight:900;font-size:15px;line-height:20px;color:#1d1a2b}
+.ptr{position:absolute;left:50%;top:-12px;margin-left:-11px;border:11px solid transparent;border-top:18px solid var(--red);border-bottom:0;z-index:2}
+.odds{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.odds li{display:flex;gap:10px;padding:5px 10px;border-radius:10px;border:2px solid transparent;color:#1d1a2b}
+.odds li b{flex:none;width:3.6em;font-weight:900}
+.odds li.bad{background:#ffc9cd}.odds li.mid{background:#efe9da}.odds li.good{background:#ffe38a}
+.odds li.hit{border-color:var(--line);box-shadow:2px 3px 0 var(--line);font-weight:700}
+.res{display:flex;align-items:center;gap:16px}
+.res .rank{font-size:72px}
+.story{margin:0;font-weight:700;font-size:15px;padding:8px 12px;border-radius:12px;background:var(--good)}
+.thread{display:grid;gap:4px;font-size:14px;padding:10px 12px;border-radius:12px;border:2px dashed var(--muted)}
+.thread b{font-size:13px;color:var(--muted)}
+.thread p{margin:0}.thread span{color:light-dark(#1f7a3a,#6fdc8c);font-weight:700;margin-right:6px}
+.cta{display:grid;place-items:center;min-height:56px;padding:6px;border-radius:14px;border:3px solid var(--line);background:#e62117;color:#fff;font-weight:900;text-decoration:none;box-shadow:3px 4px 0 var(--line);text-align:center;line-height:1.3}
+.cta small{font-weight:500;font-size:13px;opacity:.9}
+.share{display:flex;flex-wrap:wrap;gap:10px}
+.share a,.share button{flex:1 1 140px;min-height:48px;display:grid;place-items:center;text-decoration:none;border:3px solid var(--line);border-radius:14px;font-weight:900;box-shadow:3px 4px 0 var(--line)}
+.share a{background:#111;color:#fff}
+.share a.th{background:var(--card);color:var(--ink)}
+.curve{width:100%;height:90px;display:block}
+.cap{display:flex;justify-content:space-between;gap:8px;margin:-6px 0 0;font-size:12px;color:var(--muted)}
+.sublink{text-align:center;font-weight:700;color:var(--ink);font-size:14px}
+.pick{margin:0;font-size:14px;color:var(--muted)}
+.tier{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.tn{font-size:clamp(34px,9vw,48px);font-weight:900;line-height:1.05;color:var(--red);letter-spacing:-.02em}
+.tp{font-size:20px;font-weight:900;padding:2px 12px;border-radius:99px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.d small{font-size:14px;font-weight:700;color:var(--muted)}
+.fine{margin:0;font-size:12px;color:var(--muted);text-align:center}
+.share button{background:var(--card)}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+
+<script>
+{
+/* ===== 設定 ===== */
+const CHANNEL = "https://www.youtube.com/channel/UCKYr0Fii8DF8ZVYJ7mpgJTg";
+const CHANNEL_NAME = "2ch お金の本音会議";
+const SHARE_BASE = "https://okane-honne.github.io/jinsei-sugoroku/"; // 公開URL
+const HASHTAG = "人生マネーすごろく";
+const GA_ID = "G-10023M6E3V"; // Googleアナリティクスの測定ID（例: "G-XXXXXXXXXX"）。入れると計測開始
+if(GA_ID){ window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", GA_ID); const t=document.createElement("script"); t.async=true; t.src="https://www.googletagmanager.com/gtag/js?id="+GA_ID; document.head.appendChild(t); }
+const track = (name, params) => { try{ if(window.gtag) window.gtag("event", name, params||{}); }catch(e){} };
+const THREADS_HANDLE = "okane_keijiban_"; // Threadsのシェア文に@が付き、結果画面にリンクが出ます
+const X_HANDLE = "ponzu_days"; // Xのシェアに「via @ID」が付きます
+const START = 22, END = 65, N = END - START + 1;
+
+const JOBS = [
+  {n:"会社員",s:380,g:.015,v:.02,ret:1500},
+  {n:"公務員",s:360,g:.015,v:0,ret:2000},
+  {n:"エンジニア",s:450,g:.025,v:.05,ret:800},
+  {n:"看護師",s:400,g:.01,v:.02,ret:1200},
+  {n:"フリーランス",s:420,g:.01,v:.1,ret:0},
+  {n:"起業家",s:300,g:.02,v:.2,ret:0}
+];
+const MILE = {25:"nisa",30:"marry",35:"house",40:"lump",45:"career",60:"retire"};
+const RISK = {idx:{m:.04,sd:.16},high:{m:.04,sd:.35}};
+
+/* ===== 乱数 ===== */
+let S;
+function R(i){ let a = S.rs[i] = (S.rs[i] + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const rnd = (a,b) => Math.round(a + R(2)*(b-a));
+const randn = () => { let u=0,v=0; while(!u)u=R(2); while(!v)v=R(2); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const man = v => { const r=Math.round(v), a=Math.abs(r); if(a<10000) return r.toLocaleString("ja-JP"); const o=Math.floor(a/10000), rest=a%10000; return (r<0?"-":"")+o+"億"+(rest?rest.toLocaleString("ja-JP"):"0"); };
+const mark = (s,label) => { if(!s.hl.includes(label)) s.hl.push(label); };
+
+/* ===== イベント ===== */
+const GOOD = [
+  {t:"昇進した！",f:s=>{s.salary*=1.1;return "年収 +10%"},max:59},
+  {t:"ボーナス大当たり",f:s=>{const v=rnd(50,150);s.cash+=v;return "+"+v+"万円"}},
+  {t:"副業がバズった",f:s=>{s.cash+=100;return "+100万円"}},
+  {t:"株価が絶好調",f:s=>{const v=Math.round(s.inv*(s.risk==="high"?.4:.2));s.inv+=v;return "投資 +"+man(v)+"万円"}},
+  {t:"ふるさと納税で節約",f:s=>{s.cash+=20;return "+20万円"}},
+  {t:"宝くじが当たった",f:s=>{if(R(2)<.05){s.cash+=3000;mark(s,"宝くじ3000万");return "+3,000万円！"}s.cash+=30;return "+30万円"}},
+  {t:"謎の遠い親戚から遺産の連絡",f:s=>{if(R(2)<.3){s.cash+=2000;mark(s,"謎の遺産2000万");return "本物だった！+2,000万円"}return "詐欺メールだった（±0）"}},
+  {t:"親から相続",f:s=>{s.cash+=500;return "+500万円"},min:50}
+];
+const BAD = [
+  {t:"入院・手術することに",f:s=>{s.cash-=150;return "-150万円"}},
+  {t:"車が故障した",b:"新車にする？中古で安く済ませる？",o:[
+    {l:"新車に買い替え（-250万円）",f:s=>{s.cash-=250;return "-250万円"}},
+    {l:"中古車（-80万円・ハズレの可能性あり）",f:s=>{if(R(2)<.5){s.cash-=330;mark(s,"中古車がすぐ壊れた");return "すぐまた壊れた… -330万円"}s.cash-=80;return "当たりの中古車 -80万円"}}]},
+  {t:"リーマン級の大暴落",f:s=>{const v=Math.round(s.inv*(s.risk==="high"?.6:.4));s.inv-=v;if(v>=500)mark(s,"大暴落で"+man(v)+"万消失");return "投資 -"+man(v)+"万円"}},
+  {t:"持ち株が上場廃止",f:s=>{if(s.risk!=="high"){const v=Math.round(s.inv*.1);s.inv-=v;return "投資 -"+man(v)+"万円（分散してたので軽傷）"}const v=Math.round(s.inv*.7);s.inv-=v;mark(s,"持ち株が上場廃止");return "投資 -"+man(v)+"万円"}},
+  {t:"株価が下落",f:s=>{const v=Math.round(s.inv*(s.risk==="high"?.3:.15));s.inv-=v;return "投資 -"+man(v)+"万円"}},
+  {t:"投資詐欺にあった",f:s=>{s.cash-=300;mark(s,"投資詐欺");return "-300万円"}},
+  {t:"会社の業績悪化",f:s=>{s.salary*=.8;return "年収 -20%"},max:59},
+  {t:"会社が倒産",f:s=>{if(s.retired)return (s.cash-=50,"退職済みでセーフ（お祝い返し -50万円）");s.cash-=150;s.salary*=.75;mark(s,"会社倒産");return "無職期間 -150万円・年収 -25%"},max:59},
+  {t:"物価高が止まらない",f:s=>{s.living+=40;return "生活費 +40万円/年"}},
+  {t:"台風で家が被害",f:s=>{s.cash-=250;return "-250万円"}},
+  {t:"恋愛トラブル発生",f:s=>{if(s.married){s.cash-=300;mark(s,"配偶者がホスト沼");return "配偶者がホストにハマった -300万円"}s.cash-=400;mark(s,"結婚詐欺");return "結婚詐欺にあった -400万円"}},
+  {t:"課金が止まらない",f:s=>{if(s.kids.length){s.cash-=80;return "子どもがソシャゲに課金 -80万円"}s.cash-=60;return "自分がガチャ沼 -60万円"}},
+  {t:"副業アカウントが炎上・凍結",f:s=>{s.cash-=100;return "-100万円"}},
+  {t:"上司の悪口がSNSでバレた",f:s=>{if(s.retired)return (s.cash-=10,"元同僚に絶縁された（-10万円）");s.salary*=.9;return "年収 -10%"},max:64},
+  {t:"住まいのトラブル",f:s=>{if(s.houseVal){const v=Math.round(s.houseVal*.3);s.houseVal-=v;mark(s,"マイホームの価値暴落");return "近所トラブルで家の価値 -"+man(v)+"万円"}if(s.married){s.living+=50;return "義実家と同居に 生活費 +50万円/年"}s.living+=20;return "家賃値上げ 生活費 +20万円/年"}},
+  {t:"子どもが私立に進学",f:s=>{if(!s.kids.length)return (s.cash-=60,"甥っ子の学費援助 -60万円");s.cash-=400;return "-400万円"},min:38},
+  {t:"親の介護が始まった",b:"どうやって介護する？",min:45,o:s=>[
+    {l:"施設に入ってもらう（-600万円）",f:s=>{s.cash-=600;return "-600万円"}},
+    {l:"自分で介護する（年収 -30%）",f:s=>{if(s.retired){s.living+=30;return "生活費 +30万円/年"}s.salary*=.7;mark(s,"介護で年収ダウン");return "年収 -30%"}},
+    ...(s.kids.some(k=>s.age-k>=18)?[{l:"子どもと分担する（-200万円）",f:s=>{s.cash-=200;mark(s,"介護を子どもと分担");return "子どもが手伝ってくれた -200万円"}}]:[])]},
+  {t:"老後の投資セミナーで高額契約",f:s=>{s.cash-=500;mark(s,"セミナーで500万契約");return "-500万円"},min:55}
+];
+const LIFE = [
+  {t:"子どもが生まれた",f:s=>{s.kids.push(s.age);return "教育費 年150万円 × 22年"},min:26,max:44,c:s=>s.married},
+  {t:"海外旅行へ",f:s=>{s.cash-=80;return "-80万円"}},
+  {t:"犬を飼い始めた",f:s=>{s.cash-=30;s.living+=15;return "-30万円・生活費 +15万円/年"}},
+  {t:"資格を取った",f:s=>{s.cash-=30;s.salary*=1.05;return "-30万円・年収 +5%"},max:59},
+  {t:"推し活に目覚めた",f:s=>{s.living+=25;return "生活費 +25万円/年"}},
+  {t:"子どもが夢を語りだした",c:s=>s.kids.some(k=>s.age-k>=18),f:s=>{if(R(2)<.25){s.cash+=1000;mark(s,"子どもが大成功");return "YouTuberで大成功！親孝行 +1,000万円"}return "「YouTuberになる」と言っている（今のところ±0）"}},
+  {t:"高級車を衝動買い",f:s=>{s.cash-=500;mark(s,"高級車を衝動買い");return "-500万円"}}
+];
+/* ルーレット：1〜10の出目で分岐 */
+const SPIN = [
+  {t:"不倫がバレた",b:"配偶者のスマホチェックで発覚。運命のルーレット。",c:s=>s.married,rows:[
+    {a:1,b:5,tone:"bad",l:"離婚。慰謝料と財産分与",f:s=>{const v=Math.round(Math.max(0,s.cash+s.inv)/2)+300;s.cash-=v;s.partner=0;s.married=false;s.ptype="";s.living-=80;mark(s,"不倫で離婚");return "-"+man(v)+"万円・独身に"}},
+    {a:6,b:8,tone:"mid",l:"土下座で許される。小遣い減額",f:s=>{s.living+=30;mark(s,"不倫がバレて土下座");return "生活費 +30万円/年"}},
+    {a:9,b:10,tone:"good",l:"ギリギリ言い逃れ成功",f:()=>"何事もなかった"}]},
+  {t:"友人の連帯保証人を頼まれた",b:"断りきれずにハンコを押してしまった。",rows:[
+    {a:1,b:3,tone:"bad",l:"友人が夜逃げ。借金を肩代わり",f:s=>{s.cash-=1000;mark(s,"連帯保証で借金1000万");return "-1,000万円"}},
+    {a:4,b:10,tone:"mid",l:"何も起きなかった",f:()=>"ホッとした"}]},
+  {t:"マルチ商法に勧誘された",b:"「権利収入で自由に生きよう」",rows:[
+    {a:1,b:6,tone:"bad",l:"在庫を抱えて大赤字",f:s=>{s.cash-=200;mark(s,"マルチで在庫200万");return "-200万円"}},
+    {a:7,b:9,tone:"mid",l:"断ったら友達が減った",f:()=>"お金は無事"},
+    {a:10,b:10,tone:"good",l:"上位会員に成り上がる",f:s=>{s.cash+=300;mark(s,"マルチで成り上がり");return "+300万円"}}]},
+  {t:"仮想通貨に300万円突っ込んだ",b:"「次は100倍コインらしい」",rows:[
+    {a:1,b:4,tone:"bad",l:"暴落して紙くず",f:s=>{s.cash-=300;mark(s,"仮想通貨で300万溶かす");return "-300万円"}},
+    {a:5,b:7,tone:"mid",l:"トントンで撤退",f:()=>"±0"},
+    {a:8,b:9,tone:"good",l:"そこそこ上がった",f:s=>{s.cash+=500;return "+500万円"}},
+    {a:10,b:10,tone:"good",l:"爆上げ！",f:s=>{s.cash+=3000;mark(s,"仮想通貨で3000万");return "+3,000万円"}}]},
+  {t:"FXでレバレッジ25倍",b:"投資の資金を全部FXに回した。",c:s=>s.inv>=100,rows:[
+    {a:1,b:5,tone:"bad",l:"強制ロスカット。投資が全部消える",f:s=>{const v=s.inv;s.inv=0;mark(s,"FXで投資全損");return "投資 -"+man(v)+"万円"}},
+    {a:6,b:9,tone:"mid",l:"なんとか元本に戻る",f:()=>"±0"},
+    {a:10,b:10,tone:"good",l:"神トレード",f:s=>{const v=s.inv*4;s.inv+=v;mark(s,"FXで投資5倍");return "投資 +"+man(v)+"万円"}}]},
+  {t:"上司との相性ガチャ",c:s=>!s.retired,rows:[
+    {a:1,b:3,tone:"bad",l:"嫌われて左遷",f:s=>{s.salary*=.85;return "年収 -15%"}},
+    {a:4,b:8,tone:"mid",l:"可もなく不可もなく",f:()=>"変化なし"},
+    {a:9,b:10,tone:"good",l:"気に入られて抜擢",f:s=>{s.salary*=1.2;return "年収 +20%"}}]},
+  {t:"起業しないかと誘われた",b:"脱サラして一緒にやろうぜ。",c:s=>!s.retired&&s.age<=50,rows:[
+    {a:1,b:4,tone:"bad",l:"すぐに廃業",f:s=>{s.cash-=500;mark(s,"起業に失敗");return "-500万円"}},
+    {a:5,b:8,tone:"mid",l:"細々と続く",f:s=>{s.cash+=200;return "+200万円"}},
+    {a:9,b:10,tone:"good",l:"大成功",f:s=>{s.salary*=1.5;mark(s,"起業で大成功");return "年収 +50%"}}]},
+  {t:"競馬で一発勝負",rows:[
+    {a:1,b:5,tone:"bad",l:"外れ",f:s=>{s.cash-=50;return "-50万円"}},
+    {a:6,b:9,tone:"mid",l:"ちょい勝ち",f:s=>{s.cash+=30;return "+30万円"}},
+    {a:10,b:10,tone:"good",l:"万馬券！",f:s=>{s.cash+=500;mark(s,"競馬で万馬券");return "+500万円"}}]},
+  {t:"パチンコ沼にハマった",rows:[
+    {a:1,b:7,tone:"bad",l:"負け続けて抜け出せない",f:s=>{s.cash-=300;mark(s,"パチンコで300万溶かす");return "-300万円"}},
+    {a:8,b:10,tone:"good",l:"勝ち逃げ成功",f:s=>{s.cash+=200;return "+200万円"}}]},
+  {t:"親孝行ルーレット",b:"子どもが立派に育った。何かしてくれるかも？",c:s=>s.kids.length>0&&s.age>=55,rows:[
+    {a:1,b:4,tone:"mid",l:"特に何もない",f:()=>"元気ならそれでいい"},
+    {a:5,b:8,tone:"good",l:"旅行をプレゼント",f:s=>{s.cash+=50;return "旅行代が浮いた +50万円"}},
+    {a:9,b:10,tone:"good",l:"毎年の仕送りが始まる",f:s=>{s.living-=60;mark(s,"子どもから仕送り");return "生活費 -60万円/年"}}]},
+  {t:"健康診断の結果",rows:[
+    {a:1,b:2,tone:"bad",l:"要精密検査からの入院",f:s=>{s.cash-=200;return "-200万円"}},
+    {a:3,b:7,tone:"mid",l:"異常なし",f:()=>"ひと安心"},
+    {a:8,b:10,tone:"good",l:"健康優良。食費も見直し",f:s=>{s.living-=10;return "生活費 -10万円/年"}}]},
+  {t:"子どもの進路が決まる",c:s=>s.kids.length>0&&s.age>=40,rows:[
+    {a:1,b:3,tone:"bad",l:"私立医大へ",f:s=>{s.cash-=1500;mark(s,"子どもが私立医大");return "-1,500万円"}},
+    {a:4,b:7,tone:"mid",l:"国立大へ",f:s=>{s.cash-=300;return "-300万円"}},
+    {a:8,b:10,tone:"good",l:"奨学金で自力進学",f:s=>{s.cash-=50;return "-50万円"}}]}
+];
+const FINAL = {t:"最後の大勝負",b:"現金と投資、全財産を賭けたルーレット。",tag:"ルーレット",rows:[
+  {a:1,b:6,tone:"bad",l:"全財産が半分に",f:s=>{s.cash/=2;s.inv/=2;mark(s,"最後の大勝負で半分");return "全財産 半分"}},
+  {a:7,b:10,tone:"good",l:"全財産が倍に",f:s=>{s.cash*=2;s.inv*=2;mark(s,"最後の大勝負で倍");return "全財産 倍！"}}]};
+
+const PARTNER = {t:"結婚相手の働き方は？",b:"結婚おめでとう！相手の収入をルーレットで決めます。",rows:[
+  {a:1,b:4,tone:"good",l:"共働き（+300万円/年）",f:s=>{s.partner=300;s.ptype="共働き";mark(s,"共働きで結婚");return "共働き！世帯収入 +300万円/年"}},
+  {a:5,b:7,tone:"mid",l:"パート（+100万円/年）",f:s=>{s.partner=100;s.ptype="パート";return "パート。世帯収入 +100万円/年"}},
+  {a:8,b:9,tone:"mid",l:"専業（収入なし）",f:s=>{s.partner=0;s.ptype="専業";return "専業。収入は増えず生活費だけ +100万円/年"}},
+  {a:10,b:10,tone:"bad",l:"まさかのヒモ（生活費さらに増）",f:s=>{s.partner=0;s.ptype="ヒモ";s.living+=60;mark(s,"ヒモと結婚");return "まさかのヒモ。生活費 +160万円/年"}}]};
+function careerSpin(single){
+  const k = single ? 3 : 5;
+  return {t:"転職の結果は？",b:single?"独身で身軽なぶん、成功しやすい。":"家族がいるぶん、条件は厳しめ。",rows:[
+    {a:1,b:k,tone:"bad",l:"失敗。年収 -20%",f:s=>{s.salary*=.8;mark(s,"転職失敗");return "年収 -20%"}},
+    {a:k+1,b:9,tone:"good",l:"成功。年収 +30%",f:s=>{s.salary*=1.3;return "年収 +30%"}},
+    {a:10,b:10,tone:"good",l:"ヘッドハント級。年収 +60%",f:s=>{s.salary*=1.6;mark(s,"転職で年収1.6倍");return "年収 +60%"}}]};
+}
+
+/* ===== 状態 ===== */
+function fresh(seed){
+  seed = seed>>>0;
+  S = {seed,rs:[seed|0,(seed^0x9e3779b9)|0,(seed^0x85ebca6b)|0],types:[],pos:0,age:START,job:null,salary:0,partner:0,married:false,ptype:"",single:false,living:280,cash:50,inv:0,nisa:0,risk:"idx",house:0,houseVal:0,loanBal:0,loanPay:0,kids:[],retired:false,rehire:false,log:[],hl:[],hist:[{a:START,v:50}],done:false,final:false};
+  for(let i=0;i<N;i++){
+    const age = START+i;
+    if(i===0||i===N-1) S.types.push("end");
+    else if(MILE[age]) S.types.push("choice");
+    else { const r=R(0); S.types.push(r<.2?"good":r<.5?"bad":r<.64?"life":r<.8?"spin":"none"); }
+  }
+  return S;
+}
+const LOAN_RATE = .007;
+const totalOf = s => s.cash + s.inv + s.houseVal - (s.loanBal||0);
+function flowOf(s, age){
+  const inc = (s.retired ? (s.rehire ? s.salary*.6 : 0) : s.salary) + s.partner;
+  const kids = s.kids.filter(k => age-k < 22).length * 150;
+  const loan = s.loanBal > 0 ? Math.min(s.loanPay, s.loanBal*(1+LOAN_RATE)) : 0;
+  return {inc, living:s.living, kids, loan, out:s.living+kids+loan};
+}
+function yearTick(s){
+  s.age++; s.pos++;
+  s.living *= 1.01;
+  if(s.cash < 0) s.cash *= 1.03;
+  const F = flowOf(s, s.age);
+  s.cash += F.inc - F.out;
+  if(s.nisa && s.cash > s.nisa){ s.cash -= s.nisa; s.inv += s.nisa; }
+  const Rk = RISK[s.risk]; s.inv = Math.max(0, s.inv * (1 + Rk.m + randn()*Rk.sd));
+  if(!s.retired) s.salary = Math.min(s.job.s*4, Math.max(250, s.salary * (1 + s.job.g + randn()*s.job.v)));
+  if(s.houseVal) s.houseVal *= .975;
+  if(s.loanBal > 0){ s.loanBal = s.loanBal*(1+LOAN_RATE) - s.loanPay; if(s.loanBal < 1) s.loanBal = 0; }
+  s.hist.push({a:s.age, v:totalOf(s)});
+}
+function addLog(t){ S.log.unshift({a:S.age,t}); S.log = S.log.slice(0,80); }
+
+/* ===== 人生の選択 ===== */
+function choice(kind){
+  const s=S;
+  if(kind==="nisa") return {tag:"選択",t:"新NISA、どうする？",b:"毎年の積立額と投資先を決めよう。全力は大きく増えるかも、大きく減るかも。",o:[
+    {l:"全力！月15万円・個別株",f:()=>{s.nisa=180;s.risk="high";return "年180万円を個別株へ"}},
+    {l:"月10万円・インデックス",f:()=>{s.nisa=120;return "年120万円を積立"}},
+    {l:"月3万円・インデックス",f:()=>{s.nisa=36;return "年36万円を積立"}},
+    {l:"やらない",f:()=>{s.nisa=0;return "積立なし"}}]};
+  if(kind==="marry") return {tag:"選択",t:"結婚する？",b:"結婚すると相手の働き方をルーレットで決めます（共働き・パート・専業・ヒモ）。生活費は増えます。",o:[
+    {l:"結婚する（式 -300万円）",f:()=>{s.cash-=300;s.married=true;s.living+=100;addLog("結婚！式 -300万円");queue.unshift(PARTNER);return null}},
+    {l:"独身を楽しむ",f:()=>{s.single=true;return "身軽な独身（転職・起業が少し有利に）"}}]};
+  if(kind==="house"){ const n=END-s.age, P=3600, pay=P*LOAN_RATE/(1-(1+LOAN_RATE)**(-n)); return {tag:"選択",t:"マイホームを買う？",b:`4,000万円の家。頭金400万円、ローン3,600万円（金利0.7%・65歳で完済、年${Math.round(pay)}万円）。家賃はなくなるけど税金と修繕費がかかり、家の価値は年々下がります。`,o:[
+    {l:"買う",f:()=>{s.cash-=400;s.house=END+1;s.living-=60;s.houseVal=4000;const pay2=P*LOAN_RATE/(1-(1+LOAN_RATE)**(-(END-s.age)));s.loanBal=P;s.loanPay=pay2;return `家を購入。ローン残高 ${man(P)}万円・返済 年${Math.round(pay2)}万円`}},
+    {l:"賃貸のまま",f:()=>"身軽な賃貸暮らし"}]}; }
+  if(kind==="lump"){ const half=Math.max(0,Math.round(s.cash/2)); return {tag:"選択",t:"40歳、貯金を投資に回す？",b:"今の現金は "+man(s.cash)+"万円。一括投資すると相場の影響を大きく受けます。",o:[
+    {l:"現金を全部投資",f:()=>{const v=Math.max(0,s.cash);s.inv+=v;s.cash-=v;return man(v)+"万円を一括投資"}},
+    {l:"半分だけ投資",f:()=>{s.inv+=half;s.cash-=half;return man(half)+"万円を一括投資"}},
+    {l:"現金で持っておく",f:()=>"現金をキープ"}]}; }
+  if(kind==="career") return {tag:"選択",t:"45歳、転職のチャンス",b:"転職するとルーレットで結果が決まります。独身なら成功しやすくなります。",o:[
+    {l:"挑戦する",f:()=>{queue.unshift(careerSpin(s.single));return null}},
+    {l:"今の会社に残る",f:()=>"安定を選んだ"}]};
+  if(kind==="retire"){ const r=s.job.ret; return {tag:"選択",t:"60歳、定年！",b:(r?"退職金 "+man(r)+"万円が入ります。":"自営なので退職金はありません。")+"このあと働く？",o:[
+    {l:"再雇用で働く（年収6割）",f:()=>{s.cash+=r;s.retired=true;s.rehire=true;return "退職金 +"+man(r)+"万円・再雇用"}},
+    {l:"引退してのんびり",f:()=>{s.cash+=r;s.retired=true;s.partner=0;s.living-=40;return "退職金 +"+man(r)+"万円・完全引退"}}]}; }
+  if(kind==="final") return {tag:"選択",t:"ゴール目前！最後の大勝負",b:"全財産（現金と投資）を賭けてルーレット。7以上で倍、6以下で半分。",o:[
+    {l:"全財産を賭ける",f:()=>{queue.unshift(FINAL);return null}},
+    {l:"やめておく",f:()=>"堅実にゴール"}]};
+}
+const okAge = e => (e.min??0) <= S.age && S.age <= (e.max??99) && (!e.c || e.c(S));
+function randomEvent(type){
+  if(type==="spin"){ const p=SPIN.filter(okAge); const e=p[Math.floor(R(2)*p.length)]; return {...e,tag:"ルーレット"}; }
+  const pool = (type==="good"?GOOD:type==="bad"?BAD:LIFE).filter(okAge);
+  const e = pool[Math.floor(R(2)*pool.length)];
+  const tag = type==="good"?"ラッキー":type==="bad"?"ピンチ":"ライフイベント";
+  if(e.o) return {tag,t:e.t,b:e.b,o:(typeof e.o==="function"?e.o(S):e.o).map(o=>({l:o.l,f:()=>o.f(S)})),auto:true};
+  return {tag,t:e.t,o:[{l:"OK",f:()=>e.f(S)}],auto:true};
+}
+
+/* ===== 進行 ===== */
+const $ = id => document.getElementById(id);
+const COL = {"ピンチ":"var(--bad)","ラッキー":"var(--good)","選択":"var(--ch)","ルーレット":"var(--sp)","職業ガチャ":"var(--ch)"};
+const slow = () => !matchMedia("(prefers-reduced-motion:reduce)").matches;
+let queue = [], AUTO = false;
+const autoClick = (id, ms) => { if(!AUTO) return; setTimeout(()=>{ const b=$(id); if(AUTO && b && b.isConnected && !b.disabled) b.click(); }, ms); };
+function closeModal(){ $("modal").classList.remove("open"); next(); }
+function next(){
+  render();
+  if(!queue.length){
+    if(S.pos >= N-1){
+      if(!S.final){ S.final = true; if(finOf(S) > 0){ queue.push(choice("final")); return next(); } }
+      S.done = true; render(); showEnd(); return;
+    }
+    $("roll").disabled = false; autoClick("roll", 350); return;
+  }
+  const ev = queue.shift();
+  if(ev.rows) return showSpin(ev);
+  $("card").innerHTML = `<span class="tag" style="background:${COL[ev.tag]||"var(--life)"}">${S.age}歳・${ev.tag}</span><h3>${ev.t}</h3>${ev.b?`<p>${ev.b}</p>`:""}<div class="opts">${ev.o.map((o,i)=>`<button class="btn ${ev.o.length>1&&i?'sub':''}" data-i="${i}">${o.l}</button>`).join("")}</div>`;
+  $("modal").classList.add("open");
+  $("card").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const opt = ev.o[+b.dataset.i], r = opt.f();
+    S.hist[S.hist.length-1].v = totalOf(S);
+    if(!r){ closeModal(); return; }
+    addLog(ev.t.replace(/[？?！]$/,"") + "：" + r);
+    const pick = ev.o.length>1 ? `<p class="pick">選んだ：${opt.l}</p>` : "";
+    $("card").innerHTML = `<span class="tag" style="background:${COL[ev.tag]||"var(--life)"}">${S.age}歳・${ev.tag}</span><h3>${ev.t}</h3>${pick}<p class="d ${/-\d|ダウン|失敗/.test(r)?'neg':''}">${r}</p><button class="btn" id="ok">つづける</button>`;
+    $("ok").onclick = closeModal; $("ok").focus(); autoClick("ok", 1300);
+  });
+  $("card").querySelector("button").focus();
+  if(ev.o.length===1){ $("card").querySelector("button").id="one"; autoClick("one", 1300); }
+}
+const TONE = {bad:"#ff9aa2",mid:"#efe9da",good:"#ffd23f"};
+function showSpin(ev){
+  const rows = ev.rows, toneOf = n => rows.find(r => n>=r.a && n<=r.b).tone;
+  const grad = [...Array(10)].map((_,i)=>`${TONE[toneOf(i+1)]} ${i*36}deg ${(i+1)*36}deg`).join(",");
+  const nums = [...Array(10)].map((_,i)=>`<span style="transform:rotate(${(i+.5)*36}deg) translateY(-64px)">${i+1}</span>`).join("");
+  $("card").innerHTML = `<span class="tag" style="background:var(--sp)">${S.age}歳・ルーレット</span><h3>${ev.t}</h3>${ev.b?`<p>${ev.b}</p>`:""}
+    <div class="wheel-wrap"><i class="ptr"></i><div class="wheel" id="wheel" style="background:conic-gradient(${grad})">${nums}</div></div>
+    <ul class="odds">${rows.map((r,i)=>`<li class="${r.tone}" data-i="${i}"><b>${r.a===r.b?r.a:r.a+"〜"+r.b}</b><span>${r.l}</span></li>`).join("")}</ul>
+    <p class="d" id="res" hidden></p><button class="btn" id="spin">ルーレットを回す</button>`;
+  $("modal").classList.add("open");
+  const btn = $("spin"); btn.focus(); autoClick("spin", 700);
+  btn.onclick = () => {
+    btn.disabled = true;
+    const n = 1 + Math.floor(R(2)*10);
+    $("wheel").style.transform = `rotate(${1800 + 360 - (n-.5)*36}deg)`;
+    setTimeout(() => {
+      const i = rows.findIndex(r => n>=r.a && n<=r.b), r = rows[i].f(S);
+      $("card").querySelector(`.odds li[data-i="${i}"]`).classList.add("hit");
+      addLog(`${ev.t}（${n}）：${r}`);
+      S.hist[S.hist.length-1].v = totalOf(S);
+      const res = $("res"); res.hidden = false; res.textContent = `${n}が出た！ ${r}`; res.classList.toggle("neg", rows[i].tone==="bad");
+      btn.textContent = "つづける"; btn.disabled = false; btn.onclick = closeModal; btn.focus(); autoClick("spin", 1600);
+    }, slow() ? 2700 : 200);
+  };
+}
+
+function pickJob(){
+  track("game_start");
+  const btn=$("roll"); btn.disabled=true;
+  let k=0; const spin = setInterval(()=>{ $("job").textContent = JOBS[k++%JOBS.length].n; }, 70);
+  setTimeout(()=>{
+    clearInterval(spin);
+    const j = JOBS[Math.floor(R(0)*JOBS.length)];
+    S.job = j; S.salary = j.s;
+    addLog("職業ガチャ：" + j.n + "（年収" + j.s + "万円）");
+    queue.push({tag:"職業ガチャ",t:j.n+"になった！",b:"手取り年収 "+j.s+"万円からスタート。"+(j.v>.08?"収入の浮き沈みが大きい職業です。":"安定した収入が見込めます。"),o:[{l:"人生スタート",f:()=>""}]});
+    next();
+  }, slow() ? 1100 : 100);
+}
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showDie(n){ [...$("die").children].forEach((p,i)=>p.classList.toggle("on", PIPS[n].includes(i))); }
+function roll(){
+  if(!S.job) return pickJob();
+  $("roll").disabled = true;
+  const d = 1 + Math.floor(R(1)*4);
+  const die=$("die"); die.classList.remove("roll"); void die.offsetWidth; die.classList.add("roll");
+  const sp=setInterval(()=>showDie(1+Math.floor(Math.random()*4)),60);
+  setTimeout(()=>{
+    clearInterval(sp); showDie(d);
+    const steps = Math.min(d, N-1-S.pos);
+    for(let i=0;i<steps;i++){ yearTick(S); const m = MILE[S.age]; if(m) queue.push(choice(m)); }
+    addLog(d + "が出た → " + S.age + "歳");
+    const ty = S.types[S.pos];
+    if(["good","bad","life","spin"].includes(ty)) queue.push(randomEvent(ty));
+    next();
+  }, slow() ? 550 : 50);
+}
+
+/* ===== 結果 ===== */
+/* 金融資産（現金＋投資）での階層分け。家は含めない */
+function rankOf(v){
+  if(v>=50000) return ["超富裕層","5億円以上"];
+  if(v>=10000) return ["富裕層","1億〜5億円"];
+  if(v>=5000) return ["準富裕層","5,000万〜1億円"];
+  if(v>=3000) return ["アッパーマス層","3,000万〜5,000万円"];
+  if(v>=0) return ["マス層","3,000万円未満"];
+  return ["借金層","マイナス"];
+}
+const finOf = s => s.cash + s.inv;
+const PCT = [-23847,-21020,-19809,-18877,-18143,-17454,-16858,-16277,-15840,-15415,-15039,-14641,-14407,-14173,-13837,-13573,-13304,-13085,-12902,-12729,-12517,-12373,-12210,-12048,-11895,-11738,-11584,-11442,-11301,-11177,-11045,-10888,-10796,-10693,-10524,-10371,-10295,-10208,-10103,-10003,-9901,-9788,-9711,-9623,-9528,-9430,-9329,-9223,-9116,-9034,-8951,-8845,-8752,-8651,-8576,-8484,-8389,-8316,-8232,-8133,-8062,-8006,-7937,-7869,-7791,-7711,-7623,-7544,-7487,-7407,-7337,-7288,-7190,-7146,-7089,-7042,-6965,-6914,-6855,-6781,-6694,-6622,-6554,-6486,-6417,-6367,-6300,-6228,-6169,-6099,-6042,-5987,-5922,-5846,-5808,-5754,-5704,-5647,-5590,-5530,-5476,-5407,-5364,-5321,-5271,-5235,-5176,-5134,-5090,-5039,-4984,-4931,-4882,-4827,-4784,-4736,-4709,-4672,-4621,-4566,-4509,-4473,-4416,-4365,-4314,-4263,-4229,-4197,-4150,-4116,-4068,-4033,-3990,-3954,-3902,-3866,-3820,-3779,-3743,-3706,-3667,-3629,-3586,-3549,-3512,-3479,-3451,-3424,-3382,-3341,-3310,-3271,-3232,-3196,-3147,-3119,-3087,-3064,-3033,-3008,-2975,-2948,-2906,-2874,-2838,-2805,-2753,-2719,-2676,-2651,-2616,-2581,-2557,-2525,-2500,-2469,-2434,-2398,-2361,-2317,-2297,-2266,-2228,-2193,-2160,-2124,-2090,-2056,-2023,-1989,-1958,-1932,-1905,-1873,-1835,-1791,-1763,-1717,-1683,-1652,-1609,-1575,-1533,-1497,-1440,-1407,-1368,-1340,-1304,-1254,-1222,-1170,-1133,-1103,-1074,-1047,-1005,-968,-944,-919,-894,-869,-841,-817,-790,-758,-734,-708,-686,-659,-638,-618,-592,-569,-548,-520,-495,-472,-442,-426,-407,-384,-359,-341,-310,-290,-271,-252,-226,-193,-166,-146,-126,-87,-70,-39,-20,4,20,37,56,78,97,110,132,150,166,186,206,224,242,264,283,300,318,338,356,372,395,420,438,453,470,491,507,522,540,555,576,593,612,625,643,657,671,690,705,721,739,763,779,799,815,833,847,865,883,900,919,942,956,972,987,1006,1027,1042,1061,1082,1095,1111,1135,1147,1162,1180,1195,1210,1226,1243,1260,1272,1288,1304,1322,1337,1350,1368,1385,1410,1425,1446,1465,1482,1498,1518,1542,1559,1575,1600,1620,1633,1652,1676,1691,1709,1728,1748,1767,1780,1798,1816,1831,1849,1865,1879,1893,1908,1922,1945,1960,1975,1992,2012,2031,2048,2068,2082,2100,2112,2133,2149,2163,2179,2194,2210,2228,2243,2258,2273,2291,2308,2325,2341,2353,2370,2393,2406,2427,2452,2469,2489,2499,2518,2539,2558,2579,2594,2606,2624,2643,2665,2685,2704,2721,2736,2753,2775,2791,2808,2823,2845,2861,2879,2897,2917,2940,2955,2970,2989,3006,3026,3049,3067,3090,3104,3121,3139,3158,3177,3194,3220,3235,3250,3270,3295,3314,3334,3357,3375,3393,3410,3432,3452,3471,3489,3510,3528,3544,3563,3586,3609,3629,3652,3672,3695,3725,3743,3773,3791,3809,3825,3845,3862,3877,3891,3907,3932,3946,3970,3984,4003,4030,4045,4067,4089,4116,4133,4153,4173,4195,4216,4238,4256,4275,4292,4320,4337,4358,4376,4394,4410,4428,4457,4472,4493,4511,4529,4551,4577,4594,4615,4636,4650,4664,4682,4708,4740,4756,4776,4795,4808,4825,4856,4875,4896,4915,4936,4953,4973,4998,5020,5041,5067,5086,5105,5123,5154,5177,5197,5226,5248,5263,5290,5310,5332,5349,5373,5398,5422,5450,5472,5490,5516,5534,5554,5579,5604,5626,5657,5675,5695,5713,5735,5760,5778,5797,5830,5856,5879,5898,5919,5937,5962,5988,6017,6033,6055,6080,6110,6130,6150,6175,6197,6216,6239,6267,6284,6309,6339,6372,6390,6416,6438,6464,6502,6520,6545,6577,6601,6630,6660,6683,6706,6734,6765,6785,6813,6846,6878,6913,6943,6965,6998,7021,7044,7082,7104,7127,7147,7176,7201,7233,7257,7282,7300,7323,7348,7379,7403,7429,7459,7486,7510,7530,7558,7591,7626,7650,7676,7697,7726,7752,7775,7811,7848,7874,7906,7931,7960,7985,8013,8044,8064,8092,8116,8141,8174,8206,8236,8272,8304,8337,8369,8398,8428,8458,8486,8518,8548,8584,8611,8639,8672,8717,8751,8775,8809,8842,8885,8926,8962,8998,9031,9054,9088,9128,9159,9183,9227,9254,9281,9319,9351,9396,9424,9457,9496,9534,9568,9605,9639,9675,9725,9762,9801,9828,9869,9909,9961,9986,10015,10054,10089,10133,10171,10211,10254,10287,10320,10364,10414,10452,10480,10521,10556,10593,10628,10680,10721,10755,10784,10820,10855,10897,10932,10967,11008,11043,11090,11119,11166,11207,11266,11306,11360,11390,11433,11492,11541,11583,11656,11699,11745,11783,11810,11857,11898,11967,12024,12076,12114,12166,12216,12269,12306,12361,12405,12435,12475,12522,12582,12631,12687,12734,12787,12835,12892,12942,12989,13051,13092,13136,13183,13238,13274,13336,13405,13472,13534,13589,13656,13716,13773,13828,13874,13943,13999,14050,14109,14171,14234,14301,14365,14420,14470,14519,14576,14652,14706,14770,14829,14885,14931,14994,15081,15160,15226,15292,15346,15403,15466,15553,15637,15718,15793,15851,15904,16002,16056,16124,16212,16293,16381,16472,16548,16602,16682,16745,16815,16873,16943,17016,17113,17188,17264,17354,17433,17500,17589,17654,17756,17825,17913,17994,18069,18141,18232,18349,18426,18537,18636,18756,18856,18940,19027,19143,19236,19351,19479,19555,19639,19739,19843,19971,20089,20218,20340,20435,20542,20645,20765,20864,20980,21086,21264,21353,21488,21625,21765,21904,22025,22165,22277,22396,22568,22680,22851,22969,23111,23238,23387,23519,23686,23799,23952,24106,24230,24413,24527,24659,24818,24953,25098,25277,25437,25640,25780,25961,26147,26309,26491,26656,26895,27078,27271,27468,27670,27906,28077,28337,28507,28771,28971,29146,29353,29547,29743,30009,30264,30540,30811,31041,31408,31723,32026,32298,32528,32865,33103,33397,33781,34062,34616,35104,35467,35824,36242,36696,37046,37455,37906,38285,38806,39356,40011,40716,41177,41749,42513,43169,43864,44572,45381,46229,47178,47920,49117,50051,50808,51821,52710,53782,55136,56142,57443,59247,60946,63044,65253,67668,70020,73480,78586,83261,90850,97975,108359,124787,159738,217652,422558]; // 3万回のシミュレーションから作った金融資産の分布（1000分位）
+function topPct(v){ if(!PCT.length) return null; let lo=0,hi=PCT.length; while(lo<hi){const m=(lo+hi)>>1; if(PCT[m]<=v) lo=m+1; else hi=m;} const p=(PCT.length-lo)/PCT.length*100; return p<1 ? Math.max(.1,Math.round(p*10)/10) : Math.round(p); }
+const TITLES = [[/子どもが大成功/,"子育てが最高の投資だった人"],[/仕送り/,"子どもに養われる親"],[/転職で年収1.6倍/,"引く手あまたの転職強者"],[/転職失敗/,"転職で沈んだ人"],
+  [/FXで投資全損/,"退場した元トレーダー"],[/FXで投資5倍/,"FXの神"],[/連帯保証/,"お人好しの保証人"],[/不倫で離婚/,"不倫で人生リセット"],
+  [/土下座/,"土下座で生き延びた人"],[/仮想通貨で3000万/,"仮想通貨ガチホ勝者"],[/仮想通貨で300万/,"養分トレーダー"],[/起業で大成功/,"成り上がり社長"],
+  [/起業に失敗/,"脱サラ失敗組"],[/宝くじ/,"持ってる人"],[/謎の遺産/,"謎の親戚に救われた人"],[/マルチで成り上がり/,"マルチの上位会員"],
+  [/マルチで在庫/,"在庫を抱えた人"],[/パチンコ/,"パチンカス"],[/最後の大勝負で倍/,"最後に全ツッパした勝負師"],[/最後の大勝負で半分/,"最後に欲を出した人"],
+  [/私立医大/,"教育費に全振りした親"],[/セミナー/,"セミナーのカモ"],[/ホスト沼/,"パートナーに貢がれた人"],[/結婚詐欺/,"結婚詐欺の被害者"],
+  [/ヒモと結婚/,"ヒモを養った人"],[/中古車/,"安物買いの銭失い"],[/大暴落/,"暴落の生き証人"],[/上場廃止/,"個別株で散った人"],[/高級車/,"見栄っ張り"],[/競馬/,"万馬券ハンター"],[/会社倒産/,"会社に裏切られた人"]
+];
+const REACT = [[/子どもが大成功/,"子育てが一番リターン高い説"],[/仕送り/,"仕送りしてくれる子どもとか勝ち組やん"],[/介護を子どもと分担/,"介護は家族で分担するのが一番"],[/転職で年収1.6倍/,"転職で1.6倍は夢あるな"],[/転職失敗/,"35歳過ぎての転職は博打"],
+  [/不倫で離婚/,"不倫で財産半分持ってかれるの草"],[/土下座/,"小遣い減額で済んでよかったな"],[/連帯保証/,"連帯保証人だけはなるなってばっちゃが言ってた"],
+  [/FXで投資全損/,"レバ25倍はもう投資じゃなくてギャンブルなんよ"],[/FXで投資5倍/,"たまたま勝っただけで真似したら死ぬやつ"],
+  [/仮想通貨で3000万/,"ガチホ勢の大勝利"],[/仮想通貨で300万/,"100倍コインとか言われた時点で逃げろ"],[/マルチ/,"マルチは友達なくすぞ"],
+  [/パチンコ/,"パチンコで300万は普通に家計崩壊"],[/起業に失敗/,"脱サラ失敗はあるある"],[/起業で大成功/,"成功者の話は参考にならん定期"],
+  [/宝くじ/,"宝くじって当たるやつほんとにいるんだな"],[/競馬/,"ビギナーズラックやな"],[/最後の大勝負で半分/,"最後に欲出すのが一番アカン"],
+  [/最後の大勝負で倍/,"最後に全ツッパは草"],[/会社倒産/,"会社に人生預けるとこうなる"],[/投資詐欺/,"うまい話には裏があるんだよなあ"],
+  [/セミナー/,"老後の投資セミナーは9割カモ探し"],[/大暴落/,"暴落で売らなきゃ負けじゃないってそれ"],[/私立医大/,"医大の学費はマジで家が傾く"],
+  [/ヒモと結婚/,"ヒモと結婚は草"],[/中古車/,"安い中古車は結局高くつく"],[/介護で年収/,"介護離職は他人事じゃない"],[/高級車/,"車は負債ってあれほど"],[/ホスト沼|結婚詐欺/,"恋愛が一番金かかる説"]
+];
+const RANK_REACT = {"超富裕層":"超富裕層は別世界の住人","富裕層":"億り人おめ。FIREできたやん","準富裕層":"準富裕層なら普通に勝ち組","アッパーマス層":"アッパーマスなら老後はなんとかなる","マス層":"年金だけじゃ足りんぞこれ","借金層":"65歳で借金はキツすぎる"};
+function titleOf(){ for(let i=S.hl.length-1;i>=0;i--){ const t=TITLES.find(([re])=>re.test(S.hl[i])); if(t) return t[1]; } return null; }
+function shareURL(){ return SHARE_BASE || location.href.split("#")[0]; }
+function miniChart(){
+  const W=300,H=90,h=S.hist,vals=h.map(p=>p.v),mx=Math.max(1000,...vals),mn=Math.min(0,...vals);
+  const x=a=>4+(a-START)/(END-START)*(W-8), y=v=>H-6-(v-mn)/(mx-mn)*(H-14);
+  const pts=h.map(p=>`${x(p.a).toFixed(1)},${y(p.v).toFixed(1)}`).join(" "), last=h[h.length-1];
+  const lo=h.reduce((m,p)=>p.v<m.v?p:m,h[0]), hi=h.reduce((m,p)=>p.v>m.v?p:m,h[0]);
+  return `<svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="資産の推移"><line x1="4" x2="${W-4}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 4"/><polygon points="${x(START)},${y(0)} ${pts} ${x(last.a)},${y(0)}" fill="var(--gold)" opacity=".35"/><polyline points="${pts}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><p class="cap"><span>総資産（家込み）の最高 ${hi.a}歳 ${man(hi.v)}万円</span><span>最低 ${lo.a}歳 ${man(lo.v)}万円</span></p>`;
+}
+function showEnd(){
+  const v = finOf(S), [r,range] = rankOf(v), title = titleOf() || r, top = topPct(v);
+  const topTxt = top!=null ? `上位${top}%` : "";
+  const story = [S.job.n, ...S.hl.slice(-3)].join("→") + "→65歳";
+  const link = shareURL();
+  const xText = `【人生マネーすごろく】\n${story}\n金融資産 ${man(v)}万円（${r}${topTxt?"・"+topTxt:""}）\n称号：${title}\nこれ超えられる？\n#${HASHTAG}`;
+  const thText = `人生マネーすごろくやってみた。\n65歳の金融資産は${man(v)}万円で${r}（${topTxt}）。称号は「${title}」\n${story}\nみんなは何ランクだった？${THREADS_HANDLE?"\n@"+THREADS_HANDLE:""}\n${link}`;
+  const xUrl = "https://x.com/intent/post?text=" + encodeURIComponent(xText) + "&url=" + encodeURIComponent(link) + (X_HANDLE ? "&via=" + encodeURIComponent(X_HANDLE) : "");
+  const thUrl = "https://www.threads.net/intent/post?text=" + encodeURIComponent(thText);
+  const reacts = [RANK_REACT[r], ...S.hl.slice().reverse().map(h=>REACT.find(([re])=>re.test(h))?.[1]).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i).slice(0,3);
+  $("card").innerHTML = `<span class="tag" style="background:var(--good)">65歳・ゴール</span>
+    <div class="tier"><span class="tn">${r}</span>${topTxt?`<span class="tp">${topTxt}</span>`:""}</div>
+    <h3>${title}</h3>
+    <p class="d">金融資産 ${man(v)}万円${S.houseVal?`<small>（家 ${man(S.houseVal)}万円${S.loanBal>1?`・ローン残 ${man(S.loanBal)}万円`:"・ローン完済"}）</small>`:""}</p>
+    <p class="pick">${r}：金融資産${range}${top!=null?`。プレイヤーの中で上位${top}%`:""}</p>
+    <p class="story">${story}</p>
+    ${miniChart()}
+    <div class="thread"><b>スレ民の反応（ネタ）</b>${reacts.map((t,i)=>`<p><span>${i+1}: 名無しさん</span>${t}</p>`).join("")}</div>
+    <a class="cta" href="${CHANNEL}" target="_blank" rel="noopener"><small>お金の本音、2chで語られてます</small>YouTube「${CHANNEL_NAME}」を見る</a>
+    <div class="share"><a href="${xUrl}" target="_blank" rel="noopener">Xでシェア</a><a class="th" href="${thUrl}" target="_blank" rel="noopener">Threadsでシェア</a><button id="cp">結果をコピー</button></div>
+    <button class="btn sub" id="again">もう一度遊ぶ（新しい人生）</button>
+    <p class="fine">ゲーム用の数字です。特定の金融商品をすすめるものではありません。</p>`;
+  $("modal").classList.add("open");
+  track("game_finish", {tier:r, assets:Math.round(v), top_pct:top});
+  const card=$("card");
+  card.querySelector("a.cta").addEventListener("click", ()=>track("channel_click", {tier:r}));
+  card.querySelector(".share a:not(.th)").addEventListener("click", ()=>track("share", {method:"x", tier:r}));
+  card.querySelector(".share a.th").addEventListener("click", ()=>track("share", {method:"threads", tier:r}));
+  card.querySelector("a.sublink")?.addEventListener("click", ()=>track("threads_profile_click"));
+  $("cp").addEventListener("click", ()=>track("share", {method:"copy", tier:r}));
+  $("cp").onclick = async () => { try{ await navigator.clipboard.writeText(xText + "\n" + link); $("cp").textContent="コピーしました"; }catch(e){ $("cp").textContent="コピーできませんでした"; } };
+  $("again").onclick = () => { track("replay"); AUTO=false; $("auto").setAttribute("aria-pressed",false); $("auto").textContent="おまかせ"; $("modal").classList.remove("open"); fresh(Math.floor(Math.random()*1e9)); render(); $("roll").disabled=false; };
+}
+
+/* ===== 描画 ===== */
+function renderBoard(){
+  const f=$("fit"), W=f.clientWidth, H=f.clientHeight, gap=5;
+  if(!W||!H) return;
+  let best={s:0,c:6};
+  for(let c=4;c<=15;c++){ const r=Math.ceil(N/c); const s=Math.min((W-gap*(c-1))/c,(H-gap*(r-1))/r); if(s>best.s) best={s,c}; }
+  const cols=best.c, s=Math.floor(Math.min(best.s,120));
+  const b=$("board");
+  b.style.gridTemplateColumns=`repeat(${cols},${s}px)`; b.style.gridAutoRows=`${s}px`; b.style.setProperty("--s",s+"px");
+  const G={good:"＋",bad:"−",life:"♥",choice:"？",spin:"◎",none:"",end:""};
+  b.innerHTML = S.types.map((ty,i)=>{
+    const r=Math.floor(i/cols), c=r%2 ? cols-1-(i%cols) : i%cols;
+    const g = i===0?"START":i===N-1?"GOAL":G[ty];
+    return `<div class="sq ${ty} ${i<S.pos?'past':''}" style="grid-row:${r+1};grid-column:${c+1}"><span class="a">${START+i}</span><span class="g" style="${i===0||i===N-1?'font-size:max(9px,calc(var(--s)*.2))':''}">${g}</span>${i===S.pos?'<span class="tok" aria-label="現在地"></span>':''}</div>`;
+  }).join("");
+}
+function renderChart(){
+  const s=$("chart"), W=s.clientWidth, H=s.clientHeight; if(!W||!H) return;
+  const h=S.hist, vals=h.map(p=>p.v), mx=Math.max(1000,...vals), mn=Math.min(0,...vals);
+  const x=a=>8+(a-START)/(END-START)*(W-16), y=v=>H-18-(v-mn)/(mx-mn)*(H-26);
+  const pts=h.map(p=>`${x(p.a).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  const last=h[h.length-1];
+  s.innerHTML = `<line x1="8" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 4"/>`
+    + (h.length>1?`<polygon points="${x(START)},${y(0)} ${pts} ${x(last.a)},${y(0)}" fill="var(--gold)" opacity=".35"/><polyline points="${pts}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>`:"")
+    + `<circle cx="${x(last.a)}" cy="${y(last.v)}" r="5" fill="var(--red)"/><text x="8" y="${H-2}" font-size="13" fill="var(--muted)">22歳</text><text x="${W-8}" y="${H-2}" font-size="13" fill="var(--muted)" text-anchor="end">65歳</text>`;
+}
+function render(){
+  renderBoard(); renderChart();
+  $("age").textContent = S.age + "歳";
+  $("job").textContent = S.job ? S.job.n : "職業未定";
+  const t = totalOf(S);
+  $("total").innerHTML = `<span class="${t<0?'neg':''}">${man(t)}</span><small>万円</small>`;
+  const F = flowOf(S, S.age+1), net = F.inc - F.out;
+  const fam = (S.married?"既婚"+(S.ptype?"("+S.ptype+")":""):"独身")+(S.kids.length?"・子"+S.kids.length:"");
+  const m = [["現金",man(S.cash)+"万",S.cash<0],["投資",man(S.inv)+"万"],["家族",fam],
+    ["世帯年収",man(F.inc)+"万"],["支出/年",man(F.out)+"万",false,`生活費${man(F.living)}`+(F.kids?`・教育${man(F.kids)}`:"")+(F.loan?`・ローン${man(F.loan)}`:"")],["収支/年",(net>=0?"+":"")+man(net)+"万",net<0,net>=0?"good":""]];
+  if(S.houseVal) m.push(["家の価値",man(S.houseVal)+"万"],["ローン残高",man(S.loanBal)+"万",S.loanBal>1,"年"+man(S.loanPay)+"万返済"]);
+  $("mini").innerHTML = m.map(([k,v,n,x])=>`<div>${k}<b class="${n?'neg':x==="good"?'pos':''}">${v}</b>${x&&x!=="good"?`<i>${x}</i>`:""}</div>`).join("");
+  const l = S.log[0];
+  $("last").innerHTML = l ? `<b>${l.a}歳</b>${l.t}` : "職業ガチャ→サイコロで65歳へ。最終資産を競おう";
+  $("log").innerHTML = S.log.map(l=>`<li><b>${l.a}歳</b><span>${l.t}</span></li>`).join("") || `<li><span>人生ログがここにたまります。</span></li>`;
+  $("roll").textContent = S.done ? "ゴール！" : S.job ? "サイコロをふる" : "職業ガチャを回す";
+  document.body.classList.toggle("debt", S.cash < 0);
+}
+
+function start(data){
+  if(data && data.types && data.rs) S = data; else fresh(Math.floor(Math.random()*1e9));
+  showDie(1); render();
+  $("roll").disabled = S.done;
+  $("roll").onclick = roll;
+  $("auto").onclick = () => { AUTO = !AUTO; if(AUTO) track("auto_on"); $("auto").setAttribute("aria-pressed", AUTO); $("auto").textContent = AUTO ? "おまかせ中" : "おまかせ"; if(AUTO && !$("roll").disabled && !S.done) $("roll").click(); };
+  const ro = new ResizeObserver(()=>{ renderBoard(); renderChart(); }); ro.observe($("fit")); ro.observe($("chart"));
+  if(S.done) showEnd();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+
+</script>
+</body>
+</html>
